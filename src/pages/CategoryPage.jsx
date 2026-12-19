@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowRight, Pencil, Plus, Play, RotateCcw } from 'lucide-react'
+import { ArrowRight, Pencil, Plus, Play, RotateCcw, Volume2, ChevronDown } from 'lucide-react'
+import { canSpeak, speak } from '../lib/speech'
 import { useSkills } from '../lib/useSkills'
 import { categoryById, categoryStats, childrenOf, mistakeQuestions, QUESTION_TYPES, statsFor, withChildren } from '../lib/quiz'
 import { color } from '../lib/colors'
@@ -67,6 +68,8 @@ function CategoryPage({ id }) {
           </div>
         </div>
       </div>
+
+      {cat.notes ? <Lesson notes={cat.notes} /> : own && <button className="btn-ghost mb-6 text-sm" onClick={() => setCatForm('edit')}><Plus size={15} /> أضف شرح للموضوع ده</button>}
 
       {(subs.length > 0 || (own && !cat.parent_id)) && (
         <>
@@ -181,6 +184,43 @@ export function QuestionList({ questions, cats, onEdit, limit = 60 }) {
       })}
       {!more && questions.length > limit && (
         <button onClick={() => setMore(true)} className="w-full py-3 text-sm font-semibold text-brand-600 hover:bg-brand-50">عرض الكل ({questions.length})</button>
+      )}
+    </div>
+  )
+}
+
+// The topic's lesson: headings, English examples (with 🔊) and their meanings.
+function Lesson({ notes }) {
+  const [open, setOpen] = useState(true)
+  const lines = notes.split('\n')
+  const isEnglish = (t) => (t.match(/[A-Za-z]/g) ?? []).length > t.replace(/\s/g, '').length / 2
+  return (
+    <div className="sticky-note mb-8 rotate-[-0.4deg] px-5 pb-4 pt-6">
+      <span className="tape" />
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between">
+        <h2 className="text-xl font-bold">📘 الشرح</h2>
+        <ChevronDown size={18} className={`transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-3 space-y-1 text-[15px] leading-relaxed">
+          {lines.map((raw, k) => {
+            const t = raw.trim()
+            if (!t) return <div key={k} className="h-3" />
+            const bullet = t.replace(/^[•\-*]\s*/, '')
+            if (/^\d+[).]/.test(t)) return <h3 key={k} className="pt-1 text-lg font-bold" dir="auto">{t}</h3>
+            if (isEnglish(bullet)) {
+              return (
+                <div key={k} className="flex items-center gap-2 pt-1" dir="ltr">
+                  <span className="font-semibold">{bullet}</span>
+                  {canSpeak && (
+                    <button onClick={() => speak(bullet, 'en')} className="rounded-md p-1 opacity-60 hover:bg-black/5 hover:opacity-100" title="اسمع النطق"><Volume2 size={15} /></button>
+                  )}
+                </div>
+              )
+            }
+            return <p key={k} className="opacity-80" dir="auto">{t}</p>
+          })}
+        </div>
       )}
     </div>
   )

@@ -15,6 +15,7 @@ export function CategoryForm({ open, category, parentId = null, userCats, onClos
   const [icon, setIcon] = useState(category?.icon ?? '📘')
   const [col, setCol] = useState(category?.color ?? 'violet')
   const [parent, setParent] = useState(category ? category.parent_id ?? '' : parentId ?? '')
+  const [notes, setNotes] = useState(category?.notes ?? '')
   const [busy, setBusy] = useState(false)
   const roots = rootsOf(userCats).filter((c) => c.id !== category?.id)
   const hasChildren = category && childrenOf(userCats, category.id).length > 0
@@ -24,7 +25,7 @@ export function CategoryForm({ open, category, parentId = null, userCats, onClos
     if (!name.trim()) return
     setBusy(true)
     try {
-      await onSave({ name: name.trim(), icon, color: col, parent_id: parent || null })
+      await onSave({ name: name.trim(), icon, color: col, parent_id: parent || null, notes: notes.trim() || null })
     } finally {
       setBusy(false)
     }
@@ -46,6 +47,10 @@ export function CategoryForm({ open, category, parentId = null, userCats, onClos
             </select>
           </div>
         )}
+        <div>
+          <label className="label">📘 الشرح <span className="font-normal text-ink-soft">(اختياري — بيظهر في صفحة الموضوع قبل الاختبار)</span></label>
+          <textarea className="input min-h-28 leading-relaxed" dir="auto" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={'اكتب القاعدة والأمثلة…\nمثلًا:\nCan I get a coffee, please?\nممكن واحد قهوة، لو سمحت؟'} />
+        </div>
         <div>
           <label className="label">الأيقونة</label>
           <div className="grid grid-cols-8 gap-1.5">

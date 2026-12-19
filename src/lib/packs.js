@@ -21,6 +21,13 @@ export const PUBLIC_PACKS = [
     load: generalPack,
   },
   {
+    id: 'english-cafe',
+    name: 'الإنجليزي — في الكافيه والمطعم',
+    icon: '☕',
+    desc: 'Can I get…? و I’ll go with… — شرح + 11 سؤال (كتابة، اختيارات، صح/غلط، وحوار). بيتضاف كموضوع جديد جوه "الإنجليزي".',
+    load: () => import('../data/packs/english-cafe.js').then((m) => m.default),
+  },
+  {
     id: 'english-phrases',
     name: 'الإنجليزي — تعبيرات وجمل',
     icon: '🇬🇧',
@@ -45,10 +52,13 @@ export async function importPack(pack, existingCats, target = { mode: 'pack' }) 
   validatePack(pack)
   const cats = [...existingCats]
   let newCats = 0
-  const findOrCreate = async (name, icon, color, parentId) => {
+  const findOrCreate = async (name, icon, color, parentId, notes = null) => {
     const found = cats.find((x) => x.name === name && (x.parent_id ?? null) === (parentId ?? null))
-    if (found) return found.id
-    const saved = await backend.insert('skill_categories', { name, icon: icon || '📘', color: color || 'violet', parent_id: parentId ?? null })
+    if (found) {
+      if (notes && !found.notes) await backend.update('skill_categories', found.id, { notes })
+      return found.id
+    }
+    const saved = await backend.insert('skill_categories', { name, icon: icon || '📘', color: color || 'violet', parent_id: parentId ?? null, notes })
     cats.push(saved)
     newCats++
     return saved.id
@@ -60,8 +70,8 @@ export async function importPack(pack, existingCats, target = { mode: 'pack' }) 
 
   if (target.mode === 'pack') {
     for (const r of roots) {
-      idByKey[r.key] = await findOrCreate(r.name, r.icon, r.color, null)
-      for (const c of childrenOf(r.key)) idByKey[c.key] = await findOrCreate(c.name, c.icon, c.color, idByKey[r.key])
+      idByKey[r.key] = await findOrCreate(r.name, r.icon, r.color, null, r.notes)
+      for (const c of childrenOf(r.key)) idByKey[c.key] = await findOrCreate(c.name, c.icon, c.color, idByKey[r.key], c.notes)
     }
   } else {
     const first = roots[0] ?? {}
@@ -74,10 +84,10 @@ export async function importPack(pack, existingCats, target = { mode: 'pack' }) 
       if (kids.length || roots.length === 1) {
         // The pack's main subject becomes your chosen subject; its topics become topics there.
         idByKey[r.key] = rootId
-        for (const c of kids) idByKey[c.key] = await findOrCreate(c.name, c.icon, c.color, rootId)
+        for (const c of kids) idByKey[c.key] = await findOrCreate(c.name, c.icon, c.color, rootId, c.notes)
       } else {
         // Several flat subjects (like "مجالات عامة") become topics inside your subject.
-        idByKey[r.key] = await findOrCreate(r.name, r.icon, r.color, rootId)
+        idByKey[r.key] = await findOrCreate(r.name, r.icon, r.color, rootId, r.notes)
       }
     }
   }
@@ -106,7 +116,7 @@ export function buildPack(name, userCats, questions) {
   const key = (id) => `c${userCats.findIndex((c) => c.id === id)}`
   return {
     name,
-    categories: userCats.map((c) => ({ key: key(c.id), name: c.name, icon: c.icon, color: c.color, parent: c.parent_id ? key(c.parent_id) : null })),
+    categories: userCats.map((c) => ({ key: key(c.id), name: c.name, icon: c.icon, color: c.color, parent: c.parent_id ? key(c.parent_id) : null, notes: c.notes ?? null })),
     questions: questions
       .filter((q) => userCats.some((c) => c.id === q.category))
       .map(({ id: _id, user_id: _u, created_at: _c, category, ...q }) => ({ ...q, category: key(category) })),

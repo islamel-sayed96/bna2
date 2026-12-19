@@ -105,3 +105,6 @@ alter table public.skill_categories enable row level security;
 drop policy if exists "own rows" on public.skill_categories;
 create policy "own rows" on public.skill_categories for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ───────────── v3: a lesson / explanation for each subject or topic ─────────────
+alter table public.skill_categories add column if not exists notes text;
